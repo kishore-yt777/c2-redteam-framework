@@ -6,10 +6,18 @@ import (
 	"strings"
 
 	"github.com/reeflective/readline/inputrc"
+	"github.com/reeflective/readline/internal/color"
 	"github.com/reeflective/readline/internal/core"
 	"github.com/reeflective/readline/internal/keymap"
 	"github.com/reeflective/readline/internal/strutil"
 	"github.com/reeflective/readline/internal/term"
+)
+
+var (
+	// DefaultSecondaryPrompt is the default prompt to use for secondary lines.
+	DefaultSecondaryPrompt = color.FgBlackBright + "\U00002514 " + color.Reset
+	// DefaultMultilineColumn is the default prompt to use for multiline columns.
+	DefaultMultilineColumn = color.FgBlackBright + "\U00002502 " + color.Reset
 )
 
 // Prompt stores all prompt rendering/generation functions and is
@@ -111,10 +119,6 @@ func (p *Prompt) PrimaryPrint() {
 	// And compute coordinates
 	p.primaryRows = strings.Count(prompt, "\n")
 	p.primaryCols = strutil.RealLength(lastPrompt)
-
-	if p.primaryCols > 0 {
-		p.primaryCols--
-	}
 }
 
 // PrimaryUsed returns the number of terminal rows on which
@@ -147,9 +151,6 @@ func (p *Prompt) LastPrint() {
 	fmt.Print(prompt)
 
 	p.primaryCols = strutil.RealLength(prompt)
-	if p.primaryCols > 0 {
-		p.primaryCols--
-	}
 }
 
 // LastUsed returns the number of terminal columns used by the last
@@ -172,11 +173,47 @@ func (p *Prompt) LastUsed() int {
 	prompt := p.formatLastPrompt(lines[len(lines)-1])
 	p.primaryCols = strutil.RealLength(prompt)
 
-	if p.primaryCols > 0 {
-		p.primaryCols--
+	return p.primaryCols
+}
+
+// SecondaryPrint prints the last cursor in secondary prompt mode,
+// which is always activated when the current input line is a multiline one.
+func (p *Prompt) SecondaryPrint() {
+	if p.secondaryF != nil {
+		fmt.Print(p.secondaryF())
+		return
 	}
 
-	return p.primaryCols
+	fmt.Print(DefaultSecondaryPrompt)
+}
+
+// MultilineColumnPrint prints the multiline editor column status indicator.
+// It either prints a default, numbered or user-defined column.
+func (p *Prompt) MultilineColumnPrint() {
+	numbered := p.opts.GetBool("multiline-column-numbered")
+	custom := p.opts.GetString("multiline-column-custom")
+	defaultCol := p.opts.GetBool("multiline-column")
+
+	switch {
+	case numbered:
+		column := ""
+		for pos := range p.line.Lines() {
+			column += fmt.Sprintf("\n"+color.FgBlackBright+"%d"+color.Reset+" ", pos+2)
+		}
+		fmt.Print(column)
+	case len(custom) > 0:
+		column := ""
+		for range p.line.Lines() {
+			column += fmt.Sprintf("\n%s\x1b[0m", custom)
+		}
+		fmt.Print(column)
+	case defaultCol:
+		column := ""
+		for range p.line.Lines() {
+			column += "\n" + DefaultMultilineColumn
+		}
+		fmt.Print(column)
+	}
 }
 
 // RightPrint prints the right-sided prompt strings, which might be either
