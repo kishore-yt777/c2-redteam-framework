@@ -22,13 +22,17 @@ func (e *Engine) highlightLine(line []rune, selection core.Selection) string {
 	var highlighted string
 
 	// And apply highlighting before each rune.
+	var highlightedSb25 strings.Builder
+
 	for i, r := range line {
 		if highlight, found := colors[i]; found {
-			highlighted += string(highlight)
+			highlightedSb25.WriteString(string(highlight))
 		}
 
-		highlighted += string(r)
+		highlightedSb25.WriteRune(r)
 	}
+
+	highlighted += highlightedSb25.String()
 
 	// Finally, highlight comments using a regex.
 	comment := strings.Trim(e.opts.GetString("comment-begin"), "\"")
@@ -191,7 +195,7 @@ func (e *Engine) hlReset(regions []core.Selection, line []rune, pos int) ([]core
 	for i, reg := range regions {
 		_, epos := reg.Pos()
 		foreground, background := reg.Highlights()
-		matcher := reg.Type == "matcher"
+		// matcher := reg.Type == "matcher"
 
 		if epos != pos {
 			continue
@@ -208,14 +212,18 @@ func (e *Engine) hlReset(regions []core.Selection, line []rune, pos int) ([]core
 		}
 
 		if background != "" {
-			background, _ := strconv.Unquote(e.opts.GetString("active-region-end-color"))
-			foreground := e.opts.GetString("active-region-start-color")
-
-			if background == "" && foreground == "" && !matcher {
-				line = append(line, []rune(color.ReverseReset)...)
-			} else {
-				line = append(line, []rune(color.BgDefault)...)
-			}
+			// background, _ := strconv.Unquote(e.opts.GetString("active-region-end-color"))
+			// foreground := e.opts.GetString("active-region-start-color")
+			line = append(line, []rune(color.ReverseReset)...)
+			line = append(line, []rune(color.BgDefault)...)
+			//	if background == "" && foreground == "" && !matcher {
+			//		line = append(line, []rune(color.ReverseReset)...)
+			//	} else {
+			//
+			//		line = append(line, []rune(color.BgDefault)...)
+			//	}
+			//
+			// line = append(line, []rune(color.ReverseReset)...)
 		}
 	}
 

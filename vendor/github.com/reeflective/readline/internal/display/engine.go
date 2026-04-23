@@ -66,37 +66,6 @@ func Init(e *Engine, highlighter func([]rune) string) {
 	e.highlighter = highlighter
 }
 
-// Refresh recomputes and redisplays the entire readline interface, except
-// the first lines of the primary prompt when the latter is a multiline one.
-func (e *Engine) Refresh() {
-	fmt.Print(term.HideCursor)
-
-	// Go back to the first column, and if the primary prompt
-	// was not printed yet, back up to the line's beginning row.
-	term.MoveCursorBackwards(term.GetWidth())
-
-	if !e.primaryPrinted {
-		term.MoveCursorUp(e.cursorRow)
-	}
-
-	// Print either all or the last line of the prompt.
-	e.prompt.LastPrint()
-
-	// Get all positions required for the redisplay to come:
-	// prompt end (thus indentation), cursor positions, etc.
-	e.computeCoordinates(true)
-
-	// Print the line, right prompt, hints and completions.
-	e.displayLine()
-	e.prompt.RightPrint(e.lineCol, true)
-	e.displayHelpers()
-
-	// Go back to the start of the line, then to cursor.
-	e.cursorHintToLineStart()
-	e.lineStartToCursorPos()
-	fmt.Print(term.ShowCursor)
-}
-
 // PrintPrimaryPrompt redraws the primary prompt.
 // There are relatively few cases where you want to use this.
 // It is currently only used when using clear-screen commands.
@@ -269,25 +238,15 @@ func (e *Engine) displayLine() {
 	}
 }
 
-// displayHelpers renders the hint and completion sections.
-// It assumes that the cursor is on the last line of input,
-// and goes back to this same line after displaying this.
-func (e *Engine) displayHelpers() {
-	fmt.Print(term.NewlineReturn)
+// lineEndToCursorPos moves the cursor from the end of the input line
+// to the current cursor position.
+func (e *Engine) lineEndToCursorPos() {
+	if e.lineRows > e.cursorRow {
+		term.MoveCursorUp(e.lineRows - e.cursorRow)
+	}
 
-	// Recompute completions and hints if autocompletion is on.
-	e.completer.Autocomplete()
-
-	// Display hint and completions.
-	ui.DisplayHint(e.hint)
-	e.hintRows = ui.CoordinatesHint(e.hint)
-	completion.Display(e.completer, e.AvailableHelperLines())
-	e.compRows = completion.Coordinates(e.completer)
-
-	// Go back to the first line below the input line.
 	term.MoveCursorBackwards(term.GetWidth())
-	term.MoveCursorUp(e.compRows)
-	term.MoveCursorUp(ui.CoordinatesHint(e.hint))
+	term.MoveCursorForwards(e.cursorCol)
 }
 
 // AvailableHelperLines returns the number of lines available below the hint section.

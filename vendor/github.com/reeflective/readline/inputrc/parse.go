@@ -72,6 +72,7 @@ func (p *Parser) Parse(stream io.Reader, handler Handler) error {
 		case 0, '\r', '\n', '#':
 			continue
 		}
+
 		// next
 		if err = p.next(handler, line, pos, end); err != nil {
 			p.errs = append(p.errs, err)
@@ -506,11 +507,11 @@ func findStringEnd(seq []rune, pos, end int) (int, bool) {
 	quote := seq[pos]
 
 	for pos++; pos < end; pos++ {
-		switch char = seq[pos]; {
-		case char == '\\':
+		switch char = seq[pos]; char {
+		case '\\':
 			pos++
 			continue
-		case char == quote:
+		case quote:
 			return pos + 1, true
 		}
 	}
@@ -531,6 +532,7 @@ func grab(r []rune, i, end int) rune {
 func decodeKey(seq []rune, pos, end int) (string, int, error) {
 	// seek end of sequence
 	start := pos
+
 	for c := grab(seq, pos+1, end); pos < end && c != ':' && c != '#' && !unicode.IsSpace(c) && !unicode.IsControl(c); pos++ {
 		c = grab(seq, pos+1, end)
 	}
